@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prayag'25 — Orbits</title>
+<style>
+:root { --gold: #ffd700; --glow: rgba(255,215,0,0.9); }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#000;
+  font-family:Arial, Helvetica, sans-serif;
+  overflow:hidden;
+}
+
+/* CENTRAL SUN */
+.prayag-center{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:30;
+  pointer-events:none;
+  text-align:center;
+}
+.prayag-text{
+  font-weight:900;
+  font-size:4.8rem;
+  letter-spacing:0.35rem;
+  background:linear-gradient(45deg,var(--gold),#ff9a00,#ff6347,var(--gold));
+  background-size:400% 400%;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-shadow:0 0 28px rgba(255,215,0,0.65);
+}
+
+/* Orbit container */
+.orbit {
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  transform-origin:center center;
+  pointer-events:auto;
+}
+
+.orbit-ring {
+  position:absolute;
+  width:100%;
+  height:100%;
+  border: 2px dotted rgba(255,215,0,0.12);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:1;
+}
+
+/* Wrapper for rotating images */
+.orbit-wrapper {
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  transform-origin:center center;
+}
+
+/* Orbit items */
+.orbit-item{
+  position:absolute;
+  width:140px;
+  height:140px;
+  border-radius:50%;
+  overflow:hidden;
+  box-shadow:0 0 30px rgba(255,215,0,0.6);
+  background:#111;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  border: 3px solid rgba(0,0,0,0.15);
+  transform: translate(-50%, -50%);
+  z-index:2;
+  pointer-events:auto;
+}
+.orbit-item img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+.orbit-item:hover{
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow:0 0 52px var(--glow);
+}
+
+/* Lightbox */
+.modal{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.88);
+  display:flex; align-items:center; justify-content:center;
+  z-index:80; pointer-events:none; opacity:0;
+  transition:opacity .18s;
+}
+.modal.open{ pointer-events:auto; opacity:1; }
+.modal img{ max-width:92%; max-height:92%; border-radius:6px; }
+.modal .close{ position:fixed; top:18px; right:20px; color:var(--gold); font-size:28px; cursor:pointer; z-index:90; }
+
+/* particles */
+canvas#particles{ position:fixed; inset:0; z-index:2; display:block; }
+
+@media (max-width:900px){
+  .prayag-text{ font-size:3rem; letter-spacing:0.2rem }
+  .orbit-item{ width:90px; height:90px }
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- central sun -->
+<div class="prayag-center"><h1 class="prayag-text">PRAYAG</h1></div>
+
+<!-- Orbits -->
+<div class="orbit" data-speed="16" style="width:520px; height:520px;">
+  <div class="orbit-ring"></div>
+  <div class="orbit-wrapper"></div>
+</div>
+<div class="orbit" data-speed="-20" style="width:820px; height:820px;">
+  <div class="orbit-ring"></div>
+  <div class="orbit-wrapper"></div>
+</div>
+<div class="orbit" data-speed="14" style="width:1120px; height:1120px;">
+  <div class="orbit-ring"></div>
+  <div class="orbit-wrapper"></div>
+</div>
+
+<!-- Lightbox modal -->
+<div id="modal" class="modal">
+  <div id="modalClose" class="close">✕</div>
+  <img id="modalImg" src="">
+</div>
+
+<script>
+// Orbit images with duplicates
+const orbitImages = [
+  ['images/1.jpg','images/2.jpg','images/3.jpg','images/1.jpg','images/2.jpg','images/3.jpg'],
+  ['images/4.jpg','images/5.jpg','images/6.jpg','images/4.jpg','images/5.jpg','images/6.jpg'],
+  ['images/7.jpg','images/8.jpg','images/7.jpg','images/8.jpg','images/7.jpg','images/8.jpg']
+];
+
+// Create orbit items inside wrapper
+document.querySelectorAll('.orbit').forEach((orbitEl, idx) => {
+  const wrapper = orbitEl.querySelector('.orbit-wrapper');
+  const imgs = orbitImages[idx];
+  const radius = orbitEl.offsetWidth / 2;
+  const count = imgs.length;
+  imgs.forEach((src, i) => {
+    const angle = (i / count) * (Math.PI * 2);
+    const x = radius + Math.cos(angle) * radius;
+    const y = radius + Math.sin(angle) * radius;
+    const item = document.createElement('div');
+    item.className = 'orbit-item';
+    item.style.left = `${x}px`;
+    item.style.top = `${y}px`;
+    const img = document.createElement('img');
+    img.src = src;
+    item.appendChild(img);
+    item.addEventListener('click', () => openModal(src));
+    wrapper.appendChild(item);
+  });
+});
+
+// Animate wrappers instead of whole orbit
+function animateOrbits(){
+  document.querySelectorAll('.orbit').forEach(orbit => {
+    const speed = parseFloat(orbit.dataset.speed);
+    const wrapper = orbit.querySelector('.orbit-wrapper');
+    const rot = (parseFloat(wrapper.dataset.rot || 0) + speed/400) % 360;
+    wrapper.dataset.rot = rot;
+    wrapper.style.transform = `rotate(${rot}deg)`;
+  });
+  requestAnimationFrame(animateOrbits);
+}
+animateOrbits();
+
+// Lightbox
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modalImg');
+const modalClose = document.getElementById('modalClose');
+function openModal(src){
+  modalImg.src = src;
+  modal.classList.add('open');
+}
+function closeModal(){
+  modal.classList.remove('open');
+  modalImg.src = '';
+}
+modalClose.addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
+
+// Particles
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function setupCanvas(){
+  canvas.width = innerWidth; canvas.height = innerHeight;
+}
+class Particle {
+  constructor(){
+    this.x = Math.random()*innerWidth;
+    this.y = Math.random()*innerHeight;
+    this.size = Math.random()*2 + 0.6;
+    this.vx = (Math.random()-0.5) * 0.25;
+    this.vy = (Math.random()-0.5) * 0.25;
+    this.alpha = Math.random()*0.7 + 0.12;
+  }
+  update(){
+    this.x += this.vx;
+    this.y += this.vy;
+    if(this.x < -20) this.x = innerWidth + 20;
+    if(this.x > innerWidth + 20) this.x = -20;
+    if(this.y < -20) this.y = innerHeight + 20;
+    if(this.y > innerHeight + 20) this.y = -20;
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255,215,0,${this.alpha})`;
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+function initParticles(n=90){
+  particles = [];
+  for(let i=0;i<n;i++) particles.push(new Particle());
+}
+function animateParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{ p.update(); p.draw(); });
+  requestAnimationFrame(animateParticles);
+}
+setupCanvas();
+initParticles();
+animateParticles();
+window.addEventListener('resize', () => { setupCanvas(); initParticles(); });
+</script>
+</body>
+</html>
